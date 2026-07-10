@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Sinaleiro de Obrigações</title>
+<style>
+  :root {
+    color-scheme: light;
+    --verde: #1e9e5a;
+    --verde-bg: #e5f7ee;
+    --amarelo: #b8860b;
+    --amarelo-bg: #fff6e0;
+    --vermelho: #d0342c;
+    --vermelho-bg: #fdeaea;
+    --azul: #3b5bdb;
+    --azul-bg: #eaeeff;
+    --cinza: #6b7280;
+    --cinza-bg: #f1f2f4;
+    --borda: #e2e4e8;
+    --texto: #1f2430;
+    --texto-suave: #6b7280;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #fafbfc;
+    color: var(--texto);
+    padding: 20px 24px 60px;
+  }
+  h1 { font-size: 20px; margin: 0 0 2px; }
+  .subtitulo { color: var(--texto-suave); font-size: 13px; margin: 0 0 18px; }
+
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .card {
+    border-radius: 10px; padding: 14px 16px; cursor: pointer; border: 1.5px solid transparent;
+    transition: transform .1s ease;
+  }
+  .card:hover { transform: translateY(-1px); }
+  .card.ativo { border-color: currentColor; }
+  .card .num { font-size: 26px; font-weight: 700; line-height: 1.1; }
+  .card .label { font-size: 12.5px; margin-top: 2px; font-weight: 600; }
+  .card.vermelho { background: var(--vermelho-bg); color: var(--vermelho); }
+  .card.amarelo { background: var(--amarelo-bg); color: var(--amarelo); }
+  .card.verde { background: var(--verde-bg); color: var(--verde); }
+  .card.concluido { background: var(--cinza-bg); color: var(--cinza); }
+
+  .painel {
+    background: #fff; border: 1px solid var(--borda); border-radius: 10px; padding: 16px;
+  }
+
+  .barra {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px;
+  }
+  .barra input, .barra select {
+    border: 1px solid var(--borda); border-radius: 7px; padding: 7px 10px; font-size: 13px;
+    background: #fff; color: var(--texto);
+  }
+  .barra input[type="text"] { min-width: 180px; flex: 1; }
+  .btn {
+    border: none; border-radius: 7px; padding: 8px 14px; font-size: 13px; font-weight: 600;
+    cursor: pointer; background: var(--azul); color: #fff;
+  }
+  .btn:hover { opacity: .92; }
+  .btn.secundario { background: #fff; color: var(--texto); border: 1px solid var(--borda); }
+  .btn.pequeno { padding: 4px 9px; font-size: 12px; font-weight: 500; border-radius: 6px; }
+
+  form#formNovo {
+    display: none;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 10px;
+    background: #f8f9fb; border: 1px solid var(--borda); border-radius: 8px;
+    padding: 14px; margin-bottom: 16px;
+  }
+  form#formNovo.aberto { display: grid; }
+  form#formNovo label { font-size: 11.5px; color: var(--texto-suave); font-weight: 600; display: block; margin-bottom: 3px; }
+  form#formNovo input, form#formNovo select {
+    width: 100%; border: 1px solid var(--borda); border-radius: 6px; padding: 7px 8px; font-size: 13px;
+  }
+  form#formNovo .acoes { grid-column: 1 / -1; display: flex; gap: 8px; justify-content: flex-end; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th {
+    text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: .03em;
+    color: var(--texto-suave); padding: 8px 10px; border-bottom: 1.5px solid var(--borda);
+  }
+  tbody td { padding: 9px 10px; border-bottom: 1px solid var(--borda); vertical-align: middle; }
+  tbody tr:hover { background: #fafbfc; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 100px;
+    font-size: 12px; font-weight: 600; white-space: nowrap;
+  }
+  .badge .dot { width: 7px; height: 7px; border-radius: 50%; }
+  .badge.vermelho { background: var(--vermelho-bg); color: var(--vermelho); }
+  .badge.vermelho .dot { background: var(--vermelho); }
+  .badge.amarelo { background: var(--amarelo-bg); color: var(--amarelo); }
+  .badge.amarelo .dot { background: var(--amarelo); }
+  .badge.verde { background: var(--verde-bg); color: var(--verde); }
+  .badge.verde .dot { background: var(--verde); }
+  .badge.concluido { background: var(--cinza-bg); color: var(--cinza); }
+  .badge.concluido .dot { background: var(--cinza); }
+
+  .tipo-tag {
+    font-size: 11px; padding: 2px 8px; border-radius: 5px; background: var(--azul-bg); color: var(--azul); font-weight: 600;
+  }
+  .tipo-tag.acessoria { background: #f3e8ff; color: #7c3aed; }
+
+  .obs { color: var(--texto-suave); font-size: 12px; }
+  .cliente-nome { font-weight: 600; }
+  .acoes-linha { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .anexo-ok {
+    display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 100px;
+    font-size: 12px; font-weight: 600; background: var(--verde-bg); color: var(--verde);
+    border: none; cursor: pointer;
+  }
+  .anexo-vazio {
+    display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 100px;
+    font-size: 12px; font-weight: 500; background: var(--cinza-bg); color: var(--texto-suave);
+    border: 1px dashed var(--borda); cursor: pointer;
+  }
+  .anexo-vazio:hover { color: var(--azul); border-color: var(--azul); }
+  .anexo-remover { background: none; border: none; color: var(--texto-suave); cursor: pointer; font-size: 12px; padding: 0 2px; }
+  .anexo-remover:hover { color: var(--vermelho); }
+
+  .vazio { text-align: center; padding: 40px 20px; color: var(--texto-suave); font-size: 13px; }
+  .rodape { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; font-size: 12px; color: var(--texto-suave); }
+</style>
+</head>
+<body>
+
+  <h1>Sinaleiro de Obrigações e Guias</h1>
+  <p class="subtitulo" id="dataHoje"></p>
+
+  <div class="cards">
+    <div class="card vermelho" data-filtro="vermelho">
+      <div class="num" id="numVermelho">0</div>
+      <div class="label">🔴 Vencidas / vencem hoje</div>
+    </div>
+    <div class="card amarelo" data-filtro="amarelo">
+      <div class="num" id="numAmarelo">0</div>
+      <div class="label">🟡 Vencem em até 5 dias</div>
+    </div>
+    <div class="card verde" data-filtro="verde">
+      <div class="num" id="numVerde">0</div>
+      <div class="label">🟢 Em dia</div>
+    </div>
+    <div class="card concluido" data-filtro="concluido">
+      <div class="num" id="numConcluido">0</div>
+      <div class="label">✔️ Concluídas</div>
+    </div>
+  </div>
+
+  <div class="painel">
+    <div class="barra">
+      <input type="text" id="buscaCliente" placeholder="Buscar por cliente ou obrigação...">
+      <select id="filtroTipo">
+        <option value="">Todos os tipos</option>
+        <option value="guia">Guia de imposto</option>
+        <option value="obrigacao">Obrigação acessória</option>
+      </select>
+      <select id="filtroStatus">
+        <option value="">Todos os status</option>
+        <option value="pendente">Pendente</option>
+        <option value="enviado">Enviado ao cliente</option>
+        <option value="concluido">Concluído</option>
+      </select>
+      <select id="filtroSinal">
+        <option value="">Todas as cores</option>
+        <option value="vermelho">🔴 Vermelho</option>
+        <option value="amarelo">🟡 Amarelo</option>
+        <option value="verde">🟢 Verde</option>
+        <option value="concluido">✔️ Concluído</option>
+      </select>
+      <button class="btn secundario" id="btnLimparFiltros">Limpar filtros</button>
+      <span style="flex:1"></span>
+      <button class="btn secundario" id="btnExportar">Exportar CSV</button>
+      <button class="btn" id="btnAbrirForm">+ Nova obrigação</button>
+    </div>
+
+    <form id="formNovo">
+      <div>
+        <label>Cliente</label>
+        <input type="text" id="fCliente" required placeholder="Nome do cliente">
+      </div>
+      <div>
+        <label>Tipo</label>
+        <select id="fTipo">
+          <option value="obrigacao">Obrigação acessória</option>
+          <option value="guia">Guia de imposto</option>
+        </select>
+      </div>
+      <div>
+        <label>Nome da obrigação/guia</label>
+        <input type="text" id="fNome" list="sugestoes" required placeholder="Ex: DAS, DEFIS...">
+        <datalist id="sugestoes">
+          <option value="DAS - Simples Nacional">
+          <option value="DARF">
+          <option value="GPS - INSS">
+          <option value="FGTS">
+          <option value="DEFIS">
+          <option value="DCTFWeb">
+          <option value="eSocial">
+          <option value="EFD-Reinf">
+          <option value="EFD-Contribuições">
+          <option value="SPED Fiscal">
+          <option value="SPED Contábil (ECD)">
+          <option value="ECF">
+          <option value="RAIS/CAGED">
+          <option value="ISS">
+          <option value="ICMS">
+        </datalist>
+      </div>
+      <div>
+        <label>Competência</label>
+        <input type="month" id="fCompetencia">
+      </div>
+      <div>
+        <label>Vencimento</label>
+        <input type="date" id="fVencimento" required>
+      </div>
+      <div>
+        <label>Status</label>
+        <select id="fStatus">
+          <option value="pendente">Pendente</option>
+          <option value="enviado">Enviado ao cliente</option>
+          <option value="concluido">Concluído</option>
+        </select>
+      </div>
+      <div>
+        <label>Anexar guia (opcional)</label>
+        <input type="file" id="fAnexo" accept=".pdf,.jpg,.jpeg,.png">
+      </div>
+      <div style="grid-column: 1 / -1;">
+        <label>Observações</label>
+        <input type="text" id="fObs" placeholder="Opcional">
+      </div>
+      <div class="acoes">
+        <button type="button" class="btn secundario" id="btnCancelarForm">Cancelar</button>
+        <button type="submit" class="btn" id="btnSalvar">Salvar</button>
+      </div>
+    </form>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Sinal</th>
+          <th>Cliente</th>
+          <th>Tipo</th>
+          <th>Obrigação / Guia</th>
+          <th>Competência</th>
+          <th>Vencimento</th>
+          <th>Status</th>
+          <th>Guia</th>
+          <th>Obs.</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody id="corpoTabela"></tbody>
+    </table>
+    <div class="vazio" id="estadoVazio" style="display:none;">Nenhuma obrigação cadastrada com esses filtros.</div>
+
+    <div class="rodape">
+      <span id="totalRegistros"></span>
+      <span>Os dados e as guias anexadas ficam salvos neste painel, no seu navegador.</span>
+    </div>
+  </div>
+
+  <input type="file" id="inputAnexoGlobal" accept=".pdf,.jpg,.jpeg,.png" style="display:none;">
+
+<script>
+(function () {
+  const KEY = 'sinaleiro_obrigacoes_v1';
+  const hoje = new Date();
+  hoje.setHours(0,0,0,0);
+
+  document.getElementById('dataHoje').textContent =
+    'Hoje é ' + hoje.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+
+  function uid() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36); }
+
+  function seed() {
+    const d = (offset) => {
+      const dt = new Date(hoje);
+      dt.setDate(dt.getDate() + offset);
+      return dt.toISOString().slice(0, 10);
+    };
+    return [
+      { id: uid(), cliente: 'Padaria Bom Pão Ltda', tipo: 'guia', nome: 'DAS - Simples Nacional', competencia: '2026-07', vencimento: d(-2), status: 'pendente', obs: '' },
+      { id: uid(), cliente: 'Studio Bela Vista ME', tipo: 'obrigacao', nome: 'DEFIS', competencia: '2026-06', vencimento: d(3), status: 'pendente', obs: 'Aguardando XML do cliente' },
+      { id: uid(), cliente: 'Construtora Horizonte', tipo: 'obrigacao', nome: 'eSocial', competencia: '2026-07', vencimento: d(12), status: 'pendente', obs: '' },
+      { id: uid(), cliente: 'Mercado Vitória', tipo: 'guia', nome: 'GPS - INSS', competencia: '2026-06', vencimento: d(-5), status: 'concluido', obs: 'Pago em dia' },
+    ];
+  }
+
+  function carregar() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    const inicial = seed();
+    salvar(inicial);
+    return inicial;
+  }
+
+  function salvar(dados) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(dados));
+    } catch (e) {
+      alert('Armazenamento do navegador cheio. Remova algum anexo antigo antes de adicionar novos arquivos.');
+    }
+  }
+
+  let dados = carregar();
+  let filtroCor = '';
+
+  function diasAte(dataStr) {
+    const d = new Date(dataStr + 'T00:00:00');
+    return Math.round((d - hoje) / 86400000);
+  }
+
+  function sinal(item) {
+    if (item.status === 'concluido') return 'concluido';
+    const dias = diasAte(item.vencimento);
+    if (dias < 0) return 'vermelho';
+    if (dias === 0) return 'vermelho';
+    if (dias <= 5) return 'amarelo';
+    return 'verde';
+  }
+
+  function textoSinal(item) {
+    if (item.status === 'concluido') return 'Concluído';
+    const dias = diasAte(item.vencimento);
+    if (dias < 0) return `Vencida há ${Math.abs(dias)}d`;
+    if (dias === 0) return 'Vence hoje';
+    return `Vence em ${dias}d`;
+  }
+
+  function formatarData(dataStr) {
+    const [y, m, d] = dataStr.split('-');
+    return `${d}/${m}/${y}`;
+  }
+
+  function formatarCompetencia(comp) {
+    if (!comp) return '—';
+    const [y, m] = comp.split('-');
+    const meses = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+    return `${meses[parseInt(m,10)-1]}/${y}`;
+  }
+
+  function statusLabel(s) {
+    return { pendente: 'Pendente', enviado: 'Enviado ao cliente', concluido: 'Concluído' }[s] || s;
+  }
+
+  const LIMITE_ANEXO_MB = 4;
+
+  function lerArquivoComoBase64(arquivo) {
+    return new Promise((resolve, reject) => {
+      if (arquivo.size > LIMITE_ANEXO_MB * 1024 * 1024) {
+        reject(new Error(`Arquivo maior que ${LIMITE_ANEXO_MB}MB. Escolha um arquivo menor.`));
+        return;
+      }
+      const leitor = new FileReader();
+      leitor.onload = () => resolve({ nome: arquivo.name, tipo: arquivo.type, dados: leitor.result });
+      leitor.onerror = () => reject(leitor.error);
+      leitor.readAsDataURL(arquivo);
+    });
+  }
+
+  function baixarAnexo(id) {
+    const item = dados.find(i => i.id === id);
+    if (!item || !item.anexoDados) return;
+    const a = document.createElement('a');
+    a.href = item.anexoDados;
+    a.download = item.anexoNome || 'guia';
+    a.click();
+  }
+
+  function removerAnexo(id) {
+    const item = dados.find(i => i.id === id);
+    if (!item) return;
+    if (!confirm('Remover a guia anexada deste registro?')) return;
+    delete item.anexoDados;
+    delete item.anexoNome;
+    delete item.anexoTipo;
+    salvar(dados);
+    renderizar();
+  }
+
+  let anexoAlvoId = null;
+  const inputAnexoGlobal = document.getElementById('inputAnexoGlobal');
+  inputAnexoGlobal.addEventListener('change', async () => {
+    const arquivo = inputAnexoGlobal.files[0];
+    inputAnexoGlobal.value = '';
+    if (!arquivo || !anexoAlvoId) return;
+    try {
+      const resultado = await lerArquivoComoBase64(arquivo);
+      const item = dados.find(i => i.id === anexoAlvoId);
+      if (item) {
+        item.anexoNome = resultado.nome;
+        item.anexoTipo = resultado.tipo;
+        item.anexoDados = resultado.dados;
+      }
+      salvar(dados);
+      renderizar();
+    } catch (e) {
+      alert(e.message && e.message.includes('maior que') ? e.message : 'Não foi possível salvar o anexo (armazenamento cheio). Tente um arquivo menor ou remova anexos antigos.');
+    }
+  });
+
+  function anexarArquivo(id) {
+    anexoAlvoId = id;
+    inputAnexoGlobal.click();
+  }
+
+  function renderizar() {
+    const busca = document.getElementById('buscaCliente').value.trim().toLowerCase();
+    const tipoF = document.getElementById('filtroTipo').value;
+    const statusF = document.getElementById('filtroStatus').value;
+    const sinalF = document.getElementById('filtroSinal').value || filtroCor;
+
+    const ordenados = [...dados].sort((a, b) => {
+      if (a.status === 'concluido' && b.status !== 'concluido') return 1;
+      if (b.status === 'concluido' && a.status !== 'concluido') return -1;
+      return new Date(a.vencimento) - new Date(b.vencimento);
+    });
+
+    const filtrados = ordenados.filter(item => {
+      if (busca && !(item.cliente.toLowerCase().includes(busca) || item.nome.toLowerCase().includes(busca))) return false;
+      if (tipoF && item.tipo !== tipoF) return false;
+      if (statusF && item.status !== statusF) return false;
+      if (sinalF && sinal(item) !== sinalF) return false;
+      return true;
+    });
+
+    const corpo = document.getElementById('corpoTabela');
+    corpo.innerHTML = '';
+
+    document.getElementById('numVermelho').textContent = dados.filter(i => sinal(i) === 'vermelho').length;
+    document.getElementById('numAmarelo').textContent = dados.filter(i => sinal(i) === 'amarelo').length;
+    document.getElementById('numVerde').textContent = dados.filter(i => sinal(i) === 'verde').length;
+    document.getElementById('numConcluido').textContent = dados.filter(i => sinal(i) === 'concluido').length;
+
+    document.querySelectorAll('.card').forEach(c => c.classList.toggle('ativo', c.dataset.filtro === sinalF));
+
+    document.getElementById('estadoVazio').style.display = filtrados.length ? 'none' : 'block';
+    document.getElementById('totalRegistros').textContent =
+      `${filtrados.length} de ${dados.length} registro(s)`;
+
+    filtrados.forEach(item => {
+      const s = sinal(item);
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><span class="badge ${s}"><span class="dot"></span>${textoSinal(item)}</span></td>
+        <td class="cliente-nome">${escapeHtml(item.cliente)}</td>
+        <td><span class="tipo-tag ${item.tipo === 'obrigacao' ? 'acessoria' : ''}">${item.tipo === 'obrigacao' ? 'Acessória' : 'Guia'}</span></td>
+        <td>${escapeHtml(item.nome)}</td>
+        <td>${formatarCompetencia(item.competencia)}</td>
+        <td>${formatarData(item.vencimento)}</td>
+        <td>${statusLabel(item.status)}</td>
+        <td class="anexo-cel"></td>
+        <td class="obs">${escapeHtml(item.obs || '')}</td>
+        <td class="acoes-linha"></td>
+      `;
+
+      const anexoTd = tr.querySelector('.anexo-cel');
+      if (item.anexoDados) {
+        const wrap = document.createElement('div');
+        wrap.style.display = 'flex';
+        wrap.style.alignItems = 'center';
+        wrap.style.gap = '4px';
+        const chip = document.createElement('button');
+        chip.className = 'anexo-ok';
+        chip.title = item.anexoNome;
+        chip.innerHTML = '📎 Guia em dia';
+        chip.addEventListener('click', () => baixarAnexo(item.id));
+        const remover = document.createElement('button');
+        remover.className = 'anexo-remover';
+        remover.textContent = '✕';
+        remover.title = 'Remover anexo';
+        remover.addEventListener('click', () => removerAnexo(item.id));
+        wrap.appendChild(chip);
+        wrap.appendChild(remover);
+        anexoTd.appendChild(wrap);
+      } else {
+        const chip = document.createElement('button');
+        chip.className = 'anexo-vazio';
+        chip.innerHTML = '＋ anexar guia';
+        chip.addEventListener('click', () => anexarArquivo(item.id));
+        anexoTd.appendChild(chip);
+      }
+
+      const acoesTd = tr.querySelector('.acoes-linha');
+
+      if (item.status !== 'enviado') {
+        acoesTd.appendChild(botao('Enviar', () => atualizarStatus(item.id, 'enviado')));
+      }
+      if (item.status !== 'concluido') {
+        acoesTd.appendChild(botao('Concluir', () => atualizarStatus(item.id, 'concluido')));
+      } else {
+        acoesTd.appendChild(botao('Reabrir', () => atualizarStatus(item.id, 'pendente')));
+      }
+      acoesTd.appendChild(botao('Duplicar p/ próx. mês', () => duplicarProximoMes(item.id)));
+      acoesTd.appendChild(botao('Excluir', () => excluir(item.id), true));
+
+      corpo.appendChild(tr);
+    });
+  }
+
+  function botao(texto, onClick, perigo) {
+    const b = document.createElement('button');
+    b.className = 'btn pequeno secundario';
+    b.textContent = texto;
+    if (perigo) { b.style.color = 'var(--vermelho)'; }
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function atualizarStatus(id, novoStatus) {
+    const item = dados.find(i => i.id === id);
+    if (item) item.status = novoStatus;
+    salvar(dados);
+    renderizar();
+  }
+
+  function excluir(id) {
+    if (!confirm('Excluir este registro?')) return;
+    dados = dados.filter(i => i.id !== id);
+    salvar(dados);
+    renderizar();
+  }
+
+  function duplicarProximoMes(id) {
+    const item = dados.find(i => i.id === id);
+    if (!item) return;
+    const novaVenc = new Date(item.vencimento + 'T00:00:00');
+    novaVenc.setMonth(novaVenc.getMonth() + 1);
+    let novaComp = item.competencia;
+    if (novaComp) {
+      const [y, m] = novaComp.split('-').map(Number);
+      const dt = new Date(y, m - 1 + 1, 1);
+      novaComp = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+    }
+    dados.push({
+      id: uid(),
+      cliente: item.cliente,
+      tipo: item.tipo,
+      nome: item.nome,
+      competencia: novaComp,
+      vencimento: novaVenc.toISOString().slice(0, 10),
+      status: 'pendente',
+      obs: item.obs
+    });
+    salvar(dados);
+    renderizar();
+  }
+
+  // Formulário
+  const form = document.getElementById('formNovo');
+  document.getElementById('btnAbrirForm').addEventListener('click', () => {
+    form.classList.add('aberto');
+  });
+  document.getElementById('btnCancelarForm').addEventListener('click', () => {
+    form.reset();
+    form.classList.remove('aberto');
+  });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const novo = {
+      id: uid(),
+      cliente: document.getElementById('fCliente').value.trim(),
+      tipo: document.getElementById('fTipo').value,
+      nome: document.getElementById('fNome').value.trim(),
+      competencia: document.getElementById('fCompetencia').value,
+      vencimento: document.getElementById('fVencimento').value,
+      status: document.getElementById('fStatus').value,
+      obs: document.getElementById('fObs').value.trim()
+    };
+    if (!novo.cliente || !novo.nome || !novo.vencimento) return;
+
+    const arquivoAnexo = document.getElementById('fAnexo').files[0];
+    if (arquivoAnexo) {
+      try {
+        const resultado = await lerArquivoComoBase64(arquivoAnexo);
+        novo.anexoNome = resultado.nome;
+        novo.anexoTipo = resultado.tipo;
+        novo.anexoDados = resultado.dados;
+      } catch (err) {
+        alert(err.message || 'Não foi possível anexar o arquivo. O registro será salvo sem a guia.');
+      }
+    }
+
+    dados.push(novo);
+    salvar(dados);
+    form.reset();
+    form.classList.remove('aberto');
+    renderizar();
+  });
+
+  // Filtros
+  document.getElementById('buscaCliente').addEventListener('input', renderizar);
+  document.getElementById('filtroTipo').addEventListener('change', renderizar);
+  document.getElementById('filtroStatus').addEventListener('change', renderizar);
+  document.getElementById('filtroSinal').addEventListener('change', () => { filtroCor = ''; renderizar(); });
+  document.getElementById('btnLimparFiltros').addEventListener('click', () => {
+    document.getElementById('buscaCliente').value = '';
+    document.getElementById('filtroTipo').value = '';
+    document.getElementById('filtroStatus').value = '';
+    document.getElementById('filtroSinal').value = '';
+    filtroCor = '';
+    renderizar();
+  });
+
+  document.querySelectorAll('.card').forEach(card => {
+    card.addEventListener('click', () => {
+      const alvo = card.dataset.filtro;
+      filtroCor = (filtroCor === alvo) ? '' : alvo;
+      document.getElementById('filtroSinal').value = filtroCor;
+      renderizar();
+    });
+  });
+
+  // Exportar CSV
+  document.getElementById('btnExportar').addEventListener('click', () => {
+    const linhas = [['Cliente','Tipo','Obrigação/Guia','Competência','Vencimento','Status','Sinal','Guia anexada','Observações']];
+    dados.forEach(item => {
+      linhas.push([
+        item.cliente,
+        item.tipo === 'obrigacao' ? 'Obrigação acessória' : 'Guia de imposto',
+        item.nome,
+        formatarCompetencia(item.competencia),
+        formatarData(item.vencimento),
+        statusLabel(item.status),
+        textoSinal(item),
+        item.anexoDados ? 'Sim' : 'Não',
+        item.obs || ''
+      ]);
+    });
+    const csv = linhas.map(l => l.map(v => `"${String(v).replace(/"/g,'""')}"`).join(';')).join('\n');
+    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `sinaleiro-obrigacoes-${hoje.toISOString().slice(0,10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  renderizar();
+})();
+</script>
+</body>
+</html>
